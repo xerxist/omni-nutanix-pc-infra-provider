@@ -124,9 +124,11 @@ func checkNetworkConfigVersion(talosVersion string) error {
 }
 
 // creationNetworkConfig returns the network documents for the config drive.
-// They are saved with the creation intent, so a retried creation sends the
-// same payload. As with the VM description, a VM submitted without them never
-// gets them added later.
+// They are saved with the creation intent, also when empty, so a retried
+// creation sends the same payload even if the machine class changed since.
+// A VM submitted without a saved snapshot was submitted without network
+// documents, by a provider version before them or before the snapshot was
+// always saved; it keeps that payload and never gets them added later.
 func creationNetworkConfig(machine *resources.Machine, data *Data, talosVersion string) (string, error) {
 	if snapshot, present := machine.Metadata().Annotations().Get(networkConfigAnnotation); present {
 		if len(snapshot) > 16*1024 {
@@ -139,20 +141,17 @@ func creationNetworkConfig(machine *resources.Machine, data *Data, talosVersion 
 		return string(raw), nil
 	}
 	if _, submitted := machine.Metadata().Annotations().Get(createIntentAnnotation); submitted {
-		if data.hasNetworkConfig() {
-			return "", fmt.Errorf("network config snapshot missing after creation intent; refusing network config backfill")
+		return "", nil
+	}
+	var docs []byte
+	if data.hasNetworkConfig() {
+		if err := checkNetworkConfigVersion(talosVersion); err != nil {
+			return "", err
 		}
-		return "", nil
-	}
-	if !data.hasNetworkConfig() {
-		return "", nil
-	}
-	if err := checkNetworkConfigVersion(talosVersion); err != nil {
-		return "", err
-	}
-	docs, err := networkConfigDocuments(data)
-	if err != nil {
-		return "", err
+		var err error
+		if docs, err = networkConfigDocuments(data); err != nil {
+			return "", err
+		}
 	}
 	snapshot := base64.StdEncoding.EncodeToString(docs)
 	if len(snapshot) > 16*1024 {

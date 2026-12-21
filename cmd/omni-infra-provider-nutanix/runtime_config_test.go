@@ -27,6 +27,7 @@ func TestProvisionConcurrency(t *testing.T) {
 		{name: "zero", env: "0", wantErr: "at least 1"},
 		{name: "zero flag", flag: []string{"--provision-concurrency=0"}, wantErr: "at least 1"},
 		{name: "not a number", env: "four", wantErr: "PROVISION_CONCURRENCY must be a whole number"},
+		{name: "too large", env: "70000", wantErr: "from 1 to 65535"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("PROVISION_CONCURRENCY", tc.env)

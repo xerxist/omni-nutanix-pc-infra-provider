@@ -69,7 +69,7 @@ func applyRuntimeEnvironment(cmd *cobra.Command, runtime *runtimeConfig) error {
 	if value := os.Getenv("PROVISION_CONCURRENCY"); value != "" && !cmd.Flags().Changed("provision-concurrency") {
 		parsed, err := strconv.ParseUint(value, 10, 16)
 		if err != nil {
-			return fmt.Errorf("PROVISION_CONCURRENCY must be a whole number")
+			return fmt.Errorf("PROVISION_CONCURRENCY must be a whole number from 1 to 65535")
 		}
 		runtime.provisionConcurrency = uint(parsed)
 	}

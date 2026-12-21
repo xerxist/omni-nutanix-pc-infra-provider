@@ -114,6 +114,9 @@ func (r *Refresher) build(ctx context.Context) (string, error) {
 	defer cancel()
 
 	inv := r.Collect(collectCtx)
+	if inv == nil {
+		inv = &client.Inventory{}
+	}
 	r.logFailures(inv)
 
 	schema, err := Build(r.Base, inv)

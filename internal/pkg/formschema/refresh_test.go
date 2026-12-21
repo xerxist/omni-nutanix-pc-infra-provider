@@ -67,3 +67,21 @@ func TestRefresher(t *testing.T) {
 		t.Errorf("initial with a bad schema = %s", got)
 	}
 }
+
+// TestRefresherNilInventory checks that an inventory read that returns nothing
+// gives the schema without lists rather than a crash.
+func TestRefresherNilInventory(t *testing.T) {
+	t.Parallel()
+
+	r := &Refresher{
+		Base:    testBase,
+		Collect: func(context.Context) *client.Inventory { return nil },
+		Check:   func(string) error { return nil },
+		Publish: func(context.Context, string) error { return nil },
+		Logger:  zap.NewNop(),
+	}
+
+	if got := r.Initial(context.Background()); strings.Contains(got, "enum") {
+		t.Errorf("schema from an empty inventory has lists:\n%s", got)
+	}
+}

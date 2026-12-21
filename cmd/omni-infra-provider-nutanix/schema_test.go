@@ -51,6 +51,8 @@ func TestSchemaValidation(t *testing.T) {
 		{"UUID without dashes", common + "cluster_uuid: 0b6f4d1e8a8e4d379d4e1c2f0e7f9a01\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n", false},
 		{"category by UUID", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
 			"categories: [{uuid: 4b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01}]\n", true},
+		{"category by key and value, UUID cleared", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"categories: [{uuid: \"\", key: Environment, value: Production}]\n", true},
 		{"category with a bad UUID", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
 			"categories: [{uuid: \"urn:uuid:4b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01\"}]\n", false},
 		{"DNS and time servers", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
@@ -144,6 +146,51 @@ func TestSchemaFieldsAreGrouped(t *testing.T) {
 			t.Errorf("%s: group %q comes after a later group; keep the fields of a group together", key, group)
 		default:
 			last = at
+		}
+	}
+}
+
+// TestNameserverPattern checks that every DNS server the form accepts is one
+// the provider accepts too, so a machine class Omni saves never fails every
+// machine later, and that ordinary addresses pass both.
+func TestNameserverPattern(t *testing.T) {
+	t.Parallel()
+
+	compiled, err := compileProviderSchema(schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	accept := func(server string) (bool, bool) {
+		data := "cpu: 2\ncores: 1\nmemory_mb: 4096\ndisk_gb: 20\ncluster_name: c1\ncontainer_name: ct1\n" +
+			"subnet_name: s1\nimage_name: talos\nnameservers: [\"" + server + "\"]\n"
+
+		var v any
+		if err := yaml.Unmarshal([]byte(data), &v); err != nil {
+			t.Fatal(err)
+		}
+
+		var d provider.Data
+		if err := yaml.Unmarshal([]byte(data), &d); err != nil {
+			t.Fatal(err)
+		}
+
+		return compiled.Validate(v) == nil, d.Validate() == nil
+	}
+
+	for _, server := range []string{"10.0.10.2", "1.1.1.1", "255.255.255.255", "2001:db8::53", "2001:DB8:0:0:0:0:0:1", "fe80::1", "::1"} {
+		if form, prov := accept(server); !form || !prov {
+			t.Errorf("%q: form %v, provider %v; want both to accept", server, form, prov)
+		}
+	}
+
+	for _, server := range []string{
+		"", " 10.0.0.1", "10.0.10", "...", "1.2.3.256", "010.0.0.1", "1.2.3.4.5",
+		"::", "0.0.0.0", "0:0:0:0:0:0:0:0", "224.0.0.1", "239.255.255.250", "ff02::1", "FF05::2",
+		"1:2:3:4:5:6:7:8:9", "1::2::3", "fe80::1%eth0", "::ffff:10.0.0.1", "dns.example.com", "12345::",
+	} {
+		if form, prov := accept(server); form && !prov {
+			t.Errorf("%q: the form accepts it but the provider does not", server)
 		}
 	}
 }

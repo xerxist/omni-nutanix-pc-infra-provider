@@ -160,16 +160,31 @@ func TestCreationNetworkConfigIsFrozen(t *testing.T) {
 		t.Errorf("retry: %q, %v; want the saved documents", again, err)
 	}
 
-	// A VM submitted before the provider knew these settings does not get them.
+	// A machine whose class had no settings saves an empty snapshot, so servers
+	// added to the class during a retried creation do not change its payload.
+	plain := resources.NewMachine("ns", "m4")
+
+	if got, err := creationNetworkConfig(plain, &Data{}, "v1.12.0"); err != nil || got != "" {
+		t.Fatalf("no settings: %q, %v", got, err)
+	}
+
+	if _, saved := plain.Metadata().Annotations().Get(networkConfigAnnotation); !saved {
+		t.Error("no settings: no snapshot saved")
+	}
+
+	plain.Metadata().Annotations().Set(createIntentAnnotation, uefiCreateIntent)
+
+	if got, err := creationNetworkConfig(plain, &Data{TimeServers: []string{"ntp.example.com"}}, "v1.12.0"); err != nil || got != "" {
+		t.Errorf("servers added during a retry: %q, %v; want the empty saved snapshot", got, err)
+	}
+
+	// A VM submitted without a snapshot, by an earlier provider version, keeps
+	// its payload without network documents, even if the class has them now.
 	old := resources.NewMachine("ns", "m2")
 	old.Metadata().Annotations().Set(createIntentAnnotation, uefiCreateIntent)
 
-	if _, err := creationNetworkConfig(old, &Data{TimeServers: []string{"ntp.example.com"}}, "v1.12.0"); err == nil {
-		t.Error("backfill after creation intent: accepted")
-	}
-
-	if got, err := creationNetworkConfig(old, &Data{}, "v1.12.0"); err != nil || got != "" {
-		t.Errorf("old VM without settings: %q, %v", got, err)
+	if got, err := creationNetworkConfig(old, &Data{TimeServers: []string{"ntp.example.com"}}, "v1.12.0"); err != nil || got != "" {
+		t.Errorf("earlier VM, class with servers: %q, %v", got, err)
 	}
 
 	// Too old a Talos is refused before anything is saved.
