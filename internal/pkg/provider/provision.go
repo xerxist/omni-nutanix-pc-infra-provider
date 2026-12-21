@@ -368,6 +368,13 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 	if err != nil {
 		return err
 	}
+	networkConfig, err := creationNetworkConfig(pctx.State, data, pctx.GetTalosVersion())
+	if err != nil {
+		return err
+	}
+	if joinConfig, err = joinConfigWith(joinConfig, networkConfig, "network"); err != nil {
+		return err
+	}
 	bootMode, err := creationBootMode(pctx.State)
 	if err != nil {
 		return err
@@ -393,6 +400,15 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 		if err := pctx.CreateConfigPatch(ctx, "001-guest-trust-"+pctx.GetRequestID(), []byte(guestTrust)); err != nil {
 			return provision.NewRetryErrorf(vmRetry, "create guest trust patch: %w", err)
 		}
+	}
+	if networkConfig != "" {
+		// The installed system gets the settings from Omni; the config drive
+		// only covers the boot before that.
+		if err := pctx.CreateConfigPatch(ctx, "002-network-"+pctx.GetRequestID(), []byte(networkConfig)); err != nil {
+			return provision.NewRetryErrorf(vmRetry, "create network patch: %w", err)
+		}
+		logger.Info("configuring DNS and time servers", zap.Strings("nameservers", data.Nameservers),
+			zap.Strings("search_domains", data.SearchDomains), zap.Strings("time_servers", data.TimeServers))
 	}
 	spec := client.VMCreateSpec{
 		Name: pctx.GetRequestID(), Description: description, BIOSUUID: biosUUID,

@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1250" viewBox="0 0 960 1250" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1442" viewBox="0 0 960 1442" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
 <title>Illustration of the Omni MachineClass form for the nutanix-pc provider</title>
-<rect width="960" height="1250" fill="#121216"/>
+<rect width="960" height="1442" fill="#121216"/>
 <text x="32" y="44" font-size="18" fill="#e8e8ea" font-weight="600" text-anchor="start">Create Machine Class</text>
 <text x="928" y="44" font-size="11" fill="#5f5f68" font-weight="400" text-anchor="end">Illustration generated from schema.json</text>
 <text x="32" y="84" font-size="12" fill="#9a9aa2" font-weight="400" text-anchor="start">Infrastructure Provider</text>
 <text x="212" y="84" font-size="13" fill="#e8e8ea" font-weight="600" text-anchor="start">Nutanix Prism Central (nutanix-pc)</text>
-<rect x="32" y="110" width="896" height="1120" rx="5" fill="#1a1a1f" stroke="#2c2c33" stroke-width="1"/>
+<rect x="32" y="110" width="896" height="1312" rx="5" fill="#1a1a1f" stroke="#2c2c33" stroke-width="1"/>
 <text x="48" y="136" font-size="14" fill="#e8e8ea" font-weight="600" text-anchor="start">Provider Data</text>
 <text x="48" y="176" font-size="12" fill="#9a9aa2" font-weight="400" text-anchor="start">Placement: Cluster name</text>
 <circle cx="209.20000000000002" cy="172" r="7" fill="none" stroke="#9a9aa2" stroke-width="1"/><text x="209.20000000000002" y="176" font-size="10" fill="#9a9aa2" font-weight="600" text-anchor="middle">?</text>
@@ -98,13 +98,28 @@
 <text x="59" y="1050" font-size="12" fill="#e8e8ea" font-weight="400" text-anchor="start">Network: Additional NICs, by subnet and VPC</text>
 <rect x="60" y="1058" width="56" height="22" rx="4" fill="none" stroke="#2c2c33" stroke-width="1"/>
 <text x="88" y="1073" font-size="11" fill="#9a9aa2" font-weight="500" text-anchor="middle">+ Add</text>
-<text x="48" y="1128" font-size="12" fill="#9a9aa2" font-weight="400" text-anchor="start">Prism: VM description</text>
-<circle cx="196.4" cy="1124" r="7" fill="none" stroke="#9a9aa2" stroke-width="1"/><text x="196.4" y="1128" font-size="10" fill="#9a9aa2" font-weight="600" text-anchor="middle">?</text>
-<rect x="652" y="1110" width="260" height="28" rx="5" fill="#0f0f12" stroke="#383840" stroke-width="1"/>
-<line x1="48" y1="1146" x2="912" y2="1146" stroke="#2c2c33"/>
-<rect x="48" y="1154" width="864" height="44" rx="5" fill="none" stroke="#2c2c33" stroke-width="1"/>
-<rect x="54" y="1146" width="294" height="16" fill="#1a1a1f"/>
-<text x="59" y="1158" font-size="12" fill="#e8e8ea" font-weight="400" text-anchor="start">Prism: Categories, by UUID or key and value</text>
-<rect x="60" y="1166" width="56" height="22" rx="4" fill="none" stroke="#2c2c33" stroke-width="1"/>
-<text x="88" y="1181" font-size="11" fill="#9a9aa2" font-weight="500" text-anchor="middle">+ Add</text>
+<rect x="48" y="1110" width="864" height="44" rx="5" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<rect x="54" y="1102" width="267" height="16" fill="#1a1a1f"/>
+<text x="59" y="1114" font-size="12" fill="#e8e8ea" font-weight="400" text-anchor="start">Network: DNS servers, such as 10.0.10.2</text>
+<rect x="60" y="1122" width="56" height="22" rx="4" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<text x="88" y="1137" font-size="11" fill="#9a9aa2" font-weight="500" text-anchor="middle">+ Add</text>
+<rect x="48" y="1174" width="864" height="44" rx="5" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<rect x="54" y="1166" width="327" height="16" fill="#1a1a1f"/>
+<text x="59" y="1178" font-size="12" fill="#e8e8ea" font-weight="400" text-anchor="start">Network: DNS search domains, such as example.com</text>
+<rect x="60" y="1186" width="56" height="22" rx="4" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<text x="88" y="1201" font-size="11" fill="#9a9aa2" font-weight="500" text-anchor="middle">+ Add</text>
+<rect x="48" y="1238" width="864" height="44" rx="5" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<rect x="54" y="1230" width="439" height="16" fill="#1a1a1f"/>
+<text x="59" y="1242" font-size="12" fill="#e8e8ea" font-weight="400" text-anchor="start">Network: Time servers (NTP), such as ntp.example.com or 10.0.10.3</text>
+<rect x="60" y="1250" width="56" height="22" rx="4" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<text x="88" y="1265" font-size="11" fill="#9a9aa2" font-weight="500" text-anchor="middle">+ Add</text>
+<text x="48" y="1320" font-size="12" fill="#9a9aa2" font-weight="400" text-anchor="start">Prism: VM description</text>
+<circle cx="196.4" cy="1316" r="7" fill="none" stroke="#9a9aa2" stroke-width="1"/><text x="196.4" y="1320" font-size="10" fill="#9a9aa2" font-weight="600" text-anchor="middle">?</text>
+<rect x="652" y="1302" width="260" height="28" rx="5" fill="#0f0f12" stroke="#383840" stroke-width="1"/>
+<line x1="48" y1="1338" x2="912" y2="1338" stroke="#2c2c33"/>
+<rect x="48" y="1346" width="864" height="44" rx="5" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<rect x="54" y="1338" width="294" height="16" fill="#1a1a1f"/>
+<text x="59" y="1350" font-size="12" fill="#e8e8ea" font-weight="400" text-anchor="start">Prism: Categories, by UUID or key and value</text>
+<rect x="60" y="1358" width="56" height="22" rx="4" fill="none" stroke="#2c2c33" stroke-width="1"/>
+<text x="88" y="1373" font-size="11" fill="#9a9aa2" font-weight="500" text-anchor="middle">+ Add</text>
 </svg>

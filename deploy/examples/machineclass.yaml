@@ -39,6 +39,15 @@ spec:
       # additional_nics:
       #   # No VPC selector means an independently selected VLAN subnet.
       #   - subnet_name: storage-vlan
+      # Optional, Talos 1.12 or newer: DNS and time (NTP) servers. Set time
+      # servers on networks without internet access; Talos waits at boot until
+      # the time is synced, by default against time.cloudflare.com.
+      # nameservers:
+      #   - 10.0.10.2
+      # search_domains:
+      #   - example.com
+      # time_servers:
+      #   - ntp.example.com
       # Optional: exact PC physical GPU/vGPU names, one entry per GPU.
       # gpu:
       #   - "RTX 6000 Pro"

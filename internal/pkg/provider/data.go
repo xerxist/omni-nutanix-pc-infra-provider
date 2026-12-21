@@ -36,6 +36,9 @@ type Data struct {
 	InitialExtensions  []string         `yaml:"initial_extensions,omitempty"`
 	AdditionalDisks    []AdditionalDisk `yaml:"additional_disks,omitempty"`
 	AdditionalNICs     []AdditionalNIC  `yaml:"additional_nics,omitempty"`
+	Nameservers        []string         `yaml:"nameservers,omitempty"`
+	SearchDomains      []string         `yaml:"search_domains,omitempty"`
+	TimeServers        []string         `yaml:"time_servers,omitempty"`
 	Categories         []Category       `yaml:"categories,omitempty"`
 	GPUNames           []string         `yaml:"gpu,omitempty"`
 	// Compatibility with earlier explicit-ID YAML; the UI uses gpu name strings.
@@ -148,6 +151,21 @@ func (d *Data) UnmarshalYAML(unmarshal func(any) error) error {
 		for _, name := range names {
 			if _, ok := name.(string); !ok {
 				return fmt.Errorf("initial_extensions entries must be strings")
+			}
+		}
+	}
+	for _, field := range []string{"nameservers", "search_domains", "time_servers"} {
+		value, present := fields[field]
+		if !present || value == nil {
+			continue
+		}
+		entries, ok := value.([]any)
+		if !ok {
+			return fmt.Errorf("%s must be a list of strings", field)
+		}
+		for _, entry := range entries {
+			if _, ok := entry.(string); !ok {
+				return fmt.Errorf("%s entries must be strings", field)
 			}
 		}
 	}
@@ -273,6 +291,9 @@ func (d *Data) validate(requireContainer bool) error {
 		if err := validateSelector("vpc", nic.VPCName, nic.VPCUUID, false); err != nil {
 			return fmt.Errorf("additional_nics[%d]: %w", i, err)
 		}
+	}
+	if err := d.validateNetworkConfig(); err != nil {
+		return err
 	}
 	if len(d.Categories) > 256 {
 		return fmt.Errorf("categories must contain at most 256 entries")

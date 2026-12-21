@@ -82,6 +82,29 @@ DNS, NAT, routes, floating IPs or VLAN trunks. Guest routing/default routes and 
 rules must permit Omni bootstrap and intended cluster traffic. When Omni uses HTTPS
 SideroLink tunneling, select **Tunnel Enabled** in the MachineClass.
 
+### DNS and time servers
+
+DNS servers, search domains and time (NTP) servers are set per MachineClass, up to
+8 of each. They replace what DHCP hands out, and need Talos 1.12 or newer:
+
+```yaml
+nameservers:
+  - 10.0.10.2
+search_domains:
+  - example.com
+time_servers:
+  - ntp.example.com
+  - 10.0.10.3
+```
+
+Set time servers on networks without internet access. Without them Talos uses
+`time.cloudflare.com` and waits at boot until the time is synced.
+
+The provider writes these settings into the VM's config drive, so the first boot
+already uses them, and into the Omni config patch `002-network-<machine request>`,
+so the installed system keeps them. Like the VM description, they are fixed when the
+VM is created: changing the MachineClass affects new machines only.
+
 ## Prism categories and VM descriptions
 
 Select existing category definitions by UUID or key/value, up to 256 entries:

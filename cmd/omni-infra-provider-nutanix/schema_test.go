@@ -53,6 +53,14 @@ func TestSchemaValidation(t *testing.T) {
 			"categories: [{uuid: 4b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01}]\n", true},
 		{"category with a bad UUID", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
 			"categories: [{uuid: \"urn:uuid:4b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01\"}]\n", false},
+		{"DNS and time servers", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"nameservers: [10.0.10.2, \"2001:db8::53\"]\nsearch_domains: [example.com]\ntime_servers: [ntp.example.com, 10.0.10.3]\n", true},
+		{"DNS server by name", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"nameservers: [dns.example.com]\n", false},
+		{"time server with a slash", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"time_servers: [ntp.example.com/x]\n", false},
+		{"empty time server", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"time_servers: [\"\"]\n", false},
 		{"additional NIC without subnet", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
 			"additional_nics: [{subnet_name: \"\", vpc_name: v1}]\n", false},
 	} {

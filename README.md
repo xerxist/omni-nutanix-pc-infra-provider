@@ -22,6 +22,7 @@ through Omni. It does not use Prism Element APIs or adopt existing VMs.
 - **Initial Talos extensions**, additive to the extensions requested by Omni.
 - Explicit Omni kernel arguments, META values and image-overlay customization.
 - VLAN and overlay networking, optional VPC selectors and multiple NICs.
+- DNS servers, search domains and time (NTP) servers per MachineClass (Talos 1.12+).
 - Existing Prism categories, optional GPU profiles, extra disks and VM descriptions.
 - Prism IAM API-key or Basic authentication, mounted secrets and verified TLS.
 - Several machines created or removed at once (`PROVISION_CONCURRENCY`, default 4).

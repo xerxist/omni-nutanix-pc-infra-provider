@@ -162,6 +162,40 @@
         }
       }
     },
+    "nameservers": {
+      "title": "Network: DNS servers, such as 10.0.10.2",
+      "type": "array",
+      "maxItems": 8,
+      "description": "DNS servers for the machine, such as \"10.0.10.2\"; they replace the ones DHCP hands out. Needs Talos 1.12 or newer.",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9A-Fa-f.:]+$"
+      }
+    },
+    "search_domains": {
+      "title": "Network: DNS search domains, such as example.com",
+      "type": "array",
+      "maxItems": 8,
+      "description": "Domains appended to short host names, such as \"example.com\"; they replace the ones DHCP hands out. Needs Talos 1.12 or newer.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253,
+        "pattern": "^[^\\s/]+$"
+      }
+    },
+    "time_servers": {
+      "title": "Network: Time servers (NTP), such as ntp.example.com or 10.0.10.3",
+      "type": "array",
+      "maxItems": 8,
+      "description": "NTP servers for the machine, by name or address. Without them Talos uses time.cloudflare.com and waits at boot until the time is synced, so set them on networks without internet access. Needs Talos 1.12 or newer.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253,
+        "pattern": "^[^\\s/]+$"
+      }
+    },
     "description": {
       "title": "Prism: VM description",
       "type": "string",

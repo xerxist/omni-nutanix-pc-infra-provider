@@ -96,22 +96,28 @@ func guestTrustPatch(bundle []byte) ([]byte, error) {
 }
 
 func joinConfigWithGuestTrust(joinConfig, patch string) (string, error) {
+	return joinConfigWith(joinConfig, patch, "guest trust")
+}
+
+// joinConfigWith appends the documents of patch to the Omni join config. what
+// names the documents in errors, which never include the join config itself.
+func joinConfigWith(joinConfig, patch, what string) (string, error) {
 	if patch == "" {
 		return joinConfig, nil
 	}
 	join, err := configloader.NewFromBytes([]byte(joinConfig))
 	if err != nil {
 		// Parser errors can include the raw join token: never propagate them.
-		return "", fmt.Errorf("cannot parse Omni join configuration for guest CA injection (details suppressed)")
+		return "", fmt.Errorf("cannot parse Omni join configuration for %s injection (details suppressed)", what)
 	}
-	trust, err := configloader.NewFromBytes([]byte(patch))
+	extra, err := configloader.NewFromBytes([]byte(patch))
 	if err != nil {
-		return "", fmt.Errorf("cannot parse persisted guest trust configuration")
+		return "", fmt.Errorf("cannot parse persisted %s configuration", what)
 	}
-	documents := append(join.Documents(), trust.Documents()...)
+	documents := append(join.Documents(), extra.Documents()...)
 	combined, err := container.New(documents...)
 	if err != nil {
-		return "", fmt.Errorf("guest trust conflicts with Omni join configuration (details suppressed)")
+		return "", fmt.Errorf("%s conflicts with Omni join configuration (details suppressed)", what)
 	}
 	data, err := combined.EncodeBytes(encoder.WithComments(encoder.CommentsDisabled))
 	if err != nil {
