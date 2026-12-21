@@ -171,9 +171,9 @@ type Client interface {
 	CreateVM(ctx context.Context, spec VMCreateSpec) (taskUUID string, err error)
 	FindVM(ctx context.Context, name, biosUUID, clusterUUID string) (*VM, error)
 	GetVM(ctx context.Context, uuid string) (*VM, error)
-	PowerOnVM(ctx context.Context, vmUUID string) (taskUUID string, err error)
-	PowerOffVM(ctx context.Context, vmUUID string) (taskUUID string, err error)
-	DeleteVM(ctx context.Context, vmUUID string) (taskUUID string, err error)
+	PowerOnVM(ctx context.Context, vm *VM) (taskUUID string, err error)
+	PowerOffVM(ctx context.Context, vm *VM) (taskUUID string, err error)
+	DeleteVM(ctx context.Context, vm *VM) (taskUUID string, err error)
 	MigrateVMDisks(ctx context.Context, spec DiskMigrationSpec) (taskUUID string, err error)
 
 	WaitTask(ctx context.Context, taskUUID string) (TaskResult, error)

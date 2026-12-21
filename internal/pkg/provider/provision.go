@@ -231,6 +231,9 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 			return provision.NewRetryInterval(taskRetry)
 		}
 		if result.VMUUID != "" {
+			if state.VmUuid != "" && !strings.EqualFold(state.VmUuid, result.VMUUID) {
+				return fmt.Errorf("creation task conflicts with persisted VM identity")
+			}
 			state.VmUuid = result.VMUUID
 		}
 	}
@@ -290,6 +293,10 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 		if err := json.Unmarshal([]byte(snapshot), &categoryUUIDs); err != nil {
 			return fmt.Errorf("invalid persisted category UUIDs: %w", err)
 		}
+	} else if intent, submitted := pctx.State.Metadata().Annotations().Get(createIntentAnnotation); submitted {
+		if intent == subnetCreateIntent || len(data.Categories) != 0 {
+			return fmt.Errorf("category snapshot missing after creation intent; refusing reselection")
+		}
 	} else if len(data.Categories) > 0 {
 		selectors := make([]client.CategorySelector, 0, len(data.Categories))
 		for _, category := range data.Categories {
@@ -310,10 +317,6 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 		// replacement category with different security policy membership.
 		pctx.State.Metadata().Annotations().Set(categoriesAnnotation, string(snapshot))
 		return provision.NewRetryInterval(time.Millisecond)
-	}
-	subnetUUID, err := p.c.ResolveSubnet(ctx, data.subnet(clusterUUID))
-	if err != nil {
-		return provision.NewRetryErrorf(vmRetry, "resolve primary subnet: %w", err)
 	}
 	containerUUID, frozenContainer := pctx.State.Metadata().Annotations().Get(containerAnnotation)
 	if frozenContainer {
@@ -336,7 +339,6 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 		pctx.State.Metadata().Annotations().Set(containerAnnotation, containerUUID)
 		return provision.NewRetryInterval(time.Millisecond)
 	}
-	var additionalSubnets []string
 	if err := freezeStoragePolicy(pctx, data); err != nil {
 		return err
 	}
@@ -344,12 +346,9 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 	if err != nil {
 		return err
 	}
-	for i, nic := range data.AdditionalNICs {
-		id, err := p.c.ResolveSubnet(ctx, nic.subnet(clusterUUID))
-		if err != nil {
-			return provision.NewRetryErrorf(vmRetry, "resolve additional_nics[%d]: %w", i, err)
-		}
-		additionalSubnets = append(additionalSubnets, id)
+	subnets, err := p.creationSubnets(ctx, pctx.State, data, clusterUUID)
+	if err != nil {
+		return err
 	}
 	var additionalDisks []int64
 	for _, disk := range data.AdditionalDisks {
@@ -382,7 +381,10 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 	if _, ok := pctx.State.Metadata().Annotations().Get(createIntentAnnotation); !ok {
 		// A lost POST response must not allow teardown to assume no VM was
 		// submitted. Persist intent before any submission attempt.
-		pctx.State.Metadata().Annotations().Set(createIntentAnnotation, uefiCreateIntent)
+		if len(categoryUUIDs) == 0 {
+			pctx.State.Metadata().Annotations().Set(categoriesAnnotation, "[]")
+		}
+		pctx.State.Metadata().Annotations().Set(createIntentAnnotation, subnetCreateIntent)
 		return provision.NewRetryInterval(time.Millisecond)
 	}
 	contract, err := talosconfig.ParseContractFromVersion(pctx.GetTalosVersion())
@@ -415,7 +417,7 @@ func (p *Provisioner) stepCreateVM(ctx context.Context, logger *zap.Logger, pctx
 		BootMode:    bootMode,
 		RequestUUID: uuid.NewSHA1(uuid.NameSpaceURL, []byte("nutanix-v4/create/"+biosUUID)).String(),
 		ClusterUUID: clusterUUID, ImageUUID: state.ImageUuid, ContainerUUID: containerUUID,
-		SubnetUUID: subnetUUID, AdditionalSubnetUUIDs: additionalSubnets,
+		SubnetUUID: subnets[0], AdditionalSubnetUUIDs: subnets[1:],
 		CategoryUUIDs: categoryUUIDs,
 		GPUs:          gpus,
 		CPU:           data.CPU, Cores: data.Cores, MemoryMB: data.MemoryMB,
@@ -441,6 +443,9 @@ func (p *Provisioner) stepPowerOnVM(ctx context.Context, logger *zap.Logger, pct
 	}
 	if state.PowerOnTaskUuid != "" {
 		result, err := p.c.WaitTask(ctx, state.PowerOnTaskUuid)
+		if result.VMUUID != "" && !strings.EqualFold(result.VMUUID, state.VmUuid) {
+			return fmt.Errorf("power-on task affected a different VM")
+		}
 		if err != nil {
 			if result.State == client.TaskFailed {
 				return fmt.Errorf("power-on task failed: %w", err)
@@ -506,7 +511,7 @@ func (p *Provisioner) stepPowerOnVM(ctx context.Context, logger *zap.Logger, pct
 	if vm.PowerState != "OFF" {
 		return provision.NewRetryErrorf(vmRetry, "VM power state is not OFF; refusing power-on")
 	}
-	taskUUID, err := p.c.PowerOnVM(ctx, vm.UUID)
+	taskUUID, err := p.c.PowerOnVM(ctx, vm)
 	if err != nil {
 		return provision.NewRetryErrorf(vmRetry, "power on VM: %w", err)
 	}
@@ -620,53 +625,95 @@ func (p *Provisioner) Deprovision(ctx context.Context, logger *zap.Logger, machi
 	if err := verifyVM(vm, request.Metadata().ID(), biosUUID, clusterUUID); err != nil {
 		return err
 	}
-	vm, err = p.waitMigrationBeforeTeardown(ctx, machine, request, vm)
-	if err != nil {
-		return err
-	}
+	vmUUID = vm.UUID
 	if state.PowerOnTaskUuid != "" {
 		result, err := p.waitTask(ctx, state.PowerOnTaskUuid)
 		if err != nil && result.State != client.TaskFailed {
 			return fmt.Errorf("wait for power-on before teardown: %w", err)
 		}
-		vm, err = p.c.GetVM(ctx, vm.UUID)
+		if result.VMUUID != "" && !strings.EqualFold(result.VMUUID, vmUUID) {
+			return fmt.Errorf("power-on task affected a different VM; retaining finalizer")
+		}
+		vm, err = p.c.GetVM(ctx, vmUUID)
 		if err != nil {
 			if p.c.IsNotFound(err) {
 				return nil
 			}
 			return err
 		}
+	}
+
+	// Each successful power transition invalidates the previously checked
+	// inventory and ETag. Require a fresh, owned, idle OFF VM before DELETE.
+	for attempt := 0; ; attempt++ {
 		if err := verifyVM(vm, request.Metadata().ID(), biosUUID, clusterUUID); err != nil {
 			return err
 		}
-	}
-	if vm.PowerState != "OFF" {
-		task, err := p.c.PowerOffVM(ctx, vm.UUID)
+		if !strings.EqualFold(vm.UUID, vmUUID) {
+			return fmt.Errorf("VM identity changed before teardown; retaining finalizer")
+		}
+		vm, err = p.waitMigrationBeforeTeardown(ctx, machine, request, vm)
+		if err != nil {
+			return err
+		}
+		if !strings.EqualFold(vm.UUID, vmUUID) {
+			return fmt.Errorf("VM identity changed during migration; retaining finalizer")
+		}
+		if vm.PowerState == "OFF" {
+			break
+		}
+		if attempt != 0 {
+			return provision.NewRetryErrorf(taskRetry, "waiting for VM to power off before deletion")
+		}
+		task, err := p.c.PowerOffVM(ctx, vm)
+		if err != nil {
+			if p.c.IsNotFound(err) {
+				return p.confirmVMGone(ctx, logger, vmUUID)
+			}
+			return fmt.Errorf("power off VM: %w", err)
+		}
+		if err := p.waitVMTask(ctx, task, vmUUID); err != nil {
+			return fmt.Errorf("wait for power-off: %w", err)
+		}
+		vm, err = p.c.GetVM(ctx, vmUUID)
 		if err != nil {
 			if p.c.IsNotFound(err) {
 				return nil
 			}
-			return fmt.Errorf("power off VM: %w", err)
-		}
-		if _, err := p.waitTask(ctx, task); err != nil {
-			return fmt.Errorf("wait for power-off: %w", err)
+			return err
 		}
 	}
-	task, err := p.c.DeleteVM(ctx, vm.UUID)
+	task, err := p.c.DeleteVM(ctx, vm)
 	if err != nil {
 		if p.c.IsNotFound(err) {
-			return nil
+			return p.confirmVMGone(ctx, logger, vmUUID)
 		}
 		return fmt.Errorf("delete VM: %w", err)
 	}
-	if _, err := p.waitTask(ctx, task); err != nil {
+	if err := p.waitVMTask(ctx, task, vmUUID); err != nil {
 		return fmt.Errorf("wait for deletion: %w", err)
 	}
-	if _, err := p.c.GetVM(ctx, vm.UUID); p.c.IsNotFound(err) {
-		logger.Info("VM deletion confirmed", zap.String("vm_uuid", vm.UUID))
+	return p.confirmVMGone(ctx, logger, vmUUID)
+}
+
+func (p *Provisioner) waitVMTask(ctx context.Context, task, vmUUID string) error {
+	result, err := p.waitTask(ctx, task)
+	if err != nil {
+		return err
+	}
+	if result.VMUUID != "" && !strings.EqualFold(result.VMUUID, vmUUID) {
+		return fmt.Errorf("task affected a different VM; retaining finalizer")
+	}
+	return nil
+}
+
+// An action endpoint returning 404 does not establish that the VM is gone.
+func (p *Provisioner) confirmVMGone(ctx context.Context, logger *zap.Logger, vmUUID string) error {
+	if _, err := p.c.GetVM(ctx, vmUUID); p.c.IsNotFound(err) {
+		logger.Info("VM deletion confirmed", zap.String("vm_uuid", vmUUID))
 		return nil
 	} else if err != nil {
 		return err
 	}
-	return provision.NewRetryErrorf(taskRetry, "deletion task completed; waiting for VM to disappear")
+	return provision.NewRetryErrorf(taskRetry, "waiting for Prism Central to confirm VM deletion")
 }

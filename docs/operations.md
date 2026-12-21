@@ -49,7 +49,10 @@ See [extension management](image-import.md#changing-extensions-on-existing-machi
 Remove allocations **through Omni**. The provider checks exact request/BIOS/VM/cluster
 ownership, waits for relevant creation/power/migration tasks and idle metadata, and
 deletes only the owned VM. A partial failed creation can still require identity-aware
-cleanup. Finalization waits until deletion is confirmed.
+cleanup. Power and delete requests use the ETag of the VM that passed validation.
+After power-off the provider reads the VM again and confirms ownership, idle migration
+state and OFF power state before deletion. A 404 from an action or delete endpoint
+requires a separate GET confirming the VM is gone before finalization.
 
 Retained migration task IDs after success are deliberate; determine pending migration
 from validated intent/retry/completion evidence, not task-ID presence alone. Teardown

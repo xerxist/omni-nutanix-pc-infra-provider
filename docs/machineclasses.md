@@ -104,6 +104,12 @@ additional_nics:
     vpc_name: example-vpc
 ```
 
+Starting with v2.1.2, new creation intents record the resolved primary and additional
+subnet UUIDs in NIC order. Retries reuse those UUIDs even if a subnet name is
+reassigned. Earlier in-flight requests keep their original lookup behavior.
+Finish pending creations before downgrading, as older providers cannot replay
+the new creation intent.
+
 The provider attaches to existing networks. It does not configure subnets, DHCP,
 DNS, NAT, routes, floating IPs or VLAN trunks. Guest routing/default routes and Flow
 rules must permit Omni bootstrap and intended cluster traffic. When Omni uses HTTPS

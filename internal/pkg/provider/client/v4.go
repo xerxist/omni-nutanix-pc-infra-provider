@@ -194,6 +194,7 @@ type envelope[T any] struct {
 // list walks all result pages, including exactly-full final pages.
 func list[T any](ctx context.Context, c *v4Client, path, filter string) ([]T, error) {
 	var all []T
+	var total *int
 	for page := 0; ; page++ {
 		q := url.Values{"$page": {strconv.Itoa(page)}, "$limit": {"100"}}
 		if filter != "" {
@@ -204,7 +205,22 @@ func list[T any](ctx context.Context, c *v4Client, path, filter string) ([]T, er
 			return nil, err
 		}
 		all = append(all, response.Data...)
-		if len(response.Data) == 0 || (response.Metadata.Total != nil && len(all) >= *response.Metadata.Total) || len(response.Data) < 100 {
+		// Prism may cap page sizes below the requested limit. A short
+		// page alone cannot establish that a name is unique.
+		if count := response.Metadata.Total; count != nil {
+			if total != nil && *total != *count {
+				return nil, fmt.Errorf("Prism Central result count changed during pagination; retry discovery")
+			}
+			total = count
+		}
+		if total != nil {
+			if *total < len(all) || (len(response.Data) == 0 && len(all) < *total) {
+				return nil, fmt.Errorf("inconsistent Prism Central pagination; retry discovery")
+			}
+			if len(all) == *total {
+				return all, nil
+			}
+		} else if len(response.Data) < 100 {
 			return all, nil
 		}
 	}
@@ -480,13 +496,17 @@ func vmResult(vm rawVM, etag string) *VM {
 }
 
 func (c *v4Client) GetVM(ctx context.Context, id string) (*VM, error) {
+	// Reject corrupt state before a 404 can be mistaken for proof of absence.
+	if !IsUUID(id) || id == uuid.Nil.String() {
+		return nil, fmt.Errorf("invalid VM extId")
+	}
 	var response envelope[rawVM]
 	headers, err := c.do(ctx, http.MethodGet, c.vmm+"/ahv/config/vms/"+url.PathEscape(id), nil, &response, nil)
 	if err != nil {
 		return nil, err
 	}
-	if response.Data.UUID == "" {
-		return nil, fmt.Errorf("VM response has no extId")
+	if !strings.EqualFold(response.Data.UUID, id) {
+		return nil, fmt.Errorf("Prism Central VM response identity mismatch")
 	}
 	return vmResult(response.Data, headers.Get("ETag")), nil
 }
@@ -506,7 +526,19 @@ func (c *v4Client) FindVM(ctx context.Context, name, biosUUID, clusterUUID strin
 		}
 		found = vmResult(vm, "")
 	}
-	return found, nil
+	if found == nil {
+		return nil, nil
+	}
+	// LIST may omit disks, active migrations and the VM-specific ETag.
+	// Use a fresh GET for every recovered VM, including during teardown.
+	vm, err := c.GetVM(ctx, found.UUID)
+	if err != nil {
+		return nil, err
+	}
+	if vm.Name != name || !strings.EqualFold(vm.BIOSUUID, biosUUID) || vm.ClusterUUID != clusterUUID {
+		return nil, fmt.Errorf("VM identity changed during recovery")
+	}
+	return vm, nil
 }
 
 type taskRef struct {
@@ -540,13 +572,15 @@ func (c *v4Client) CreateVM(ctx context.Context, spec VMCreateSpec) (string, err
 	return c.mutation(ctx, http.MethodPost, c.vmm+"/ahv/config/vms", body, spec.RequestUUID, "")
 }
 
-func (c *v4Client) changeVM(ctx context.Context, id, action string) (string, error) {
-	vm, err := c.GetVM(ctx, id)
-	if err != nil {
-		return "", err
+// Use the ETag of the exact inventory the provisioner validated. A
+// simultaneous change must fail If-Match and trigger a new reconciliation.
+func (c *v4Client) changeVM(ctx context.Context, vm *VM, action string) (string, error) {
+	if vm == nil || !IsUUID(vm.UUID) || vm.UUID == uuid.Nil.String() {
+		return "", fmt.Errorf("missing or invalid VM identity")
 	}
-	if vm.ETag == "" {
-		return "", fmt.Errorf("VM %s has no ETag; refusing unsafe mutation", id)
+	id := vm.UUID
+	if vm.ETag == "" || vm.ETag == "*" {
+		return "", fmt.Errorf("VM %s has no usable ETag; refusing unsafe mutation", id)
 	}
 	method, path := http.MethodPost, c.vmm+"/ahv/config/vms/"+url.PathEscape(id)
 	if action == "delete" {
@@ -558,14 +592,14 @@ func (c *v4Client) changeVM(ctx context.Context, id, action string) (string, err
 	return c.mutation(ctx, method, path, nil, requestID, vm.ETag)
 }
 
-func (c *v4Client) PowerOnVM(ctx context.Context, id string) (string, error) {
-	return c.changeVM(ctx, id, "power-on")
+func (c *v4Client) PowerOnVM(ctx context.Context, vm *VM) (string, error) {
+	return c.changeVM(ctx, vm, "power-on")
 }
-func (c *v4Client) PowerOffVM(ctx context.Context, id string) (string, error) {
-	return c.changeVM(ctx, id, "power-off")
+func (c *v4Client) PowerOffVM(ctx context.Context, vm *VM) (string, error) {
+	return c.changeVM(ctx, vm, "power-off")
 }
-func (c *v4Client) DeleteVM(ctx context.Context, id string) (string, error) {
-	return c.changeVM(ctx, id, "delete")
+func (c *v4Client) DeleteVM(ctx context.Context, vm *VM) (string, error) {
+	return c.changeVM(ctx, vm, "delete")
 }
 
 func (c *v4Client) WaitTask(ctx context.Context, id string) (TaskResult, error) {

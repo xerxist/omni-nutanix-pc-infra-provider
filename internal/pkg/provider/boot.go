@@ -13,6 +13,7 @@ import (
 
 const bootModeAnnotation = "nutanix.infra.sidero.dev/boot-mode"
 const uefiCreateIntent = "uefi-v1"
+const subnetCreateIntent = "uefi-v2"
 
 // The intent contract distinguishes a new UEFI submission from historical BIOS
 // state even if its boot annotation disappears. Never change a replay body under
@@ -27,7 +28,7 @@ func creationBootMode(m *resources.Machine) (string, error) {
 				return "", fmt.Errorf("historical BIOS creation intent cannot be changed to UEFI")
 			}
 			return client.BootModeLegacy, nil
-		case uefiCreateIntent:
+		case uefiCreateIntent, subnetCreateIntent:
 			if !frozen || mode != client.BootModeUEFI {
 				return "", fmt.Errorf("UEFI boot snapshot missing or changed after creation intent; refusing replay")
 			}
