@@ -46,6 +46,13 @@ func TestSchemaValidation(t *testing.T) {
 		{"no subnet", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_uuid: \"\"\nimage_name: talos\n", false},
 		{"no container", common + "cluster_name: c1\ncontainer_name: \"\"\nsubnet_name: s1\nimage_name: talos\n", false},
 		{"bad cluster UUID", common + "cluster_uuid: not-a-uuid\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n", false},
+		{"UUID in uppercase", common + "cluster_uuid: 0B6F4D1E-8A8E-4D37-9D4E-1C2F0E7F9A01\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n", true},
+		{"UUID in braces", common + "cluster_uuid: \"{0b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01}\"\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n", false},
+		{"UUID without dashes", common + "cluster_uuid: 0b6f4d1e8a8e4d379d4e1c2f0e7f9a01\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n", false},
+		{"category by UUID", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"categories: [{uuid: 4b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01}]\n", true},
+		{"category with a bad UUID", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
+			"categories: [{uuid: \"urn:uuid:4b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01\"}]\n", false},
 		{"additional NIC without subnet", common + "cluster_name: c1\ncontainer_name: ct1\nsubnet_name: s1\nimage_name: talos\n" +
 			"additional_nics: [{subnet_name: \"\", vpc_name: v1}]\n", false},
 	} {

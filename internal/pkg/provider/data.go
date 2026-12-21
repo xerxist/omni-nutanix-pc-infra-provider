@@ -9,7 +9,6 @@ import (
 	"math"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/provider/client"
 )
 
@@ -193,7 +192,7 @@ func validateSelector(kind, name, id string, required bool) error {
 		return fmt.Errorf("%s_name or %s_uuid is required", kind, kind)
 	}
 	if id != "" {
-		if _, err := uuid.Parse(id); err != nil {
+		if !client.IsUUID(id) {
 			return fmt.Errorf("%s_uuid must be a UUID", kind)
 		}
 	}

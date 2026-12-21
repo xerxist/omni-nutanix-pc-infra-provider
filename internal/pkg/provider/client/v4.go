@@ -232,7 +232,7 @@ func (c *v4Client) resolve(ctx context.Context, path, kind string, selector Sele
 	var candidates []entity
 	if selector.UUID != "" {
 		var response envelope[entity]
-		if _, err := c.do(ctx, http.MethodGet, path+"/"+url.PathEscape(selector.UUID), nil, &response, nil); err != nil {
+		if _, err := c.do(ctx, http.MethodGet, path+"/"+url.PathEscape(lookupID(selector.UUID)), nil, &response, nil); err != nil {
 			return entity{}, err
 		}
 		candidates = []entity{response.Data}
@@ -251,7 +251,7 @@ func (c *v4Client) resolve(ctx context.Context, path, kind string, selector Sele
 		if candidate.UUID == "" {
 			candidate.UUID = candidate.ContainerUUID
 		}
-		if candidate.UUID == "" || (selector.UUID != "" && candidate.UUID != selector.UUID) || (selector.Name != "" && candidate.Name != selector.Name) {
+		if candidate.UUID == "" || (selector.UUID != "" && !strings.EqualFold(candidate.UUID, selector.UUID)) || (selector.Name != "" && candidate.Name != selector.Name) {
 			continue
 		}
 		if match == nil || match(candidate) {
@@ -368,7 +368,7 @@ func (c *v4Client) GetImage(ctx context.Context, id string) (*Image, error) {
 
 func (c *v4Client) ResolveImage(ctx context.Context, selector Selector) (*Image, error) {
 	if selector.UUID != "" {
-		img, err := c.GetImage(ctx, selector.UUID)
+		img, err := c.GetImage(ctx, lookupID(selector.UUID))
 		if err == nil && selector.Name != "" && selector.Name != img.Name {
 			return nil, fmt.Errorf("image UUID does not match image_name")
 		}

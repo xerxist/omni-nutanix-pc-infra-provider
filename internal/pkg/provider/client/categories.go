@@ -23,7 +23,7 @@ func (s CategorySelector) Validate() error {
 		return fmt.Errorf("category key and value must both be nonempty when supplied")
 	}
 	if s.UUID != "" {
-		if _, err := uuid.Parse(s.UUID); err != nil {
+		if !IsUUID(s.UUID) {
 			return fmt.Errorf("category uuid must be a UUID")
 		}
 	}
@@ -67,7 +67,7 @@ func (c *v4Client) resolveCategory(ctx context.Context, selector CategorySelecto
 	var candidates []category
 	if selector.UUID != "" {
 		var response envelope[category]
-		if _, err := c.do(ctx, http.MethodGet, path+"/"+url.PathEscape(selector.UUID), nil, &response, nil); err != nil {
+		if _, err := c.do(ctx, http.MethodGet, path+"/"+url.PathEscape(lookupID(selector.UUID)), nil, &response, nil); err != nil {
 			return "", err
 		}
 		candidates = []category{response.Data}

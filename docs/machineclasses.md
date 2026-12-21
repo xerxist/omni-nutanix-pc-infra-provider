@@ -32,7 +32,9 @@ their help text in a tooltip. A field that is cleared again counts as not set.
 
 Use at least one selector in each required pair. Prefer UUIDs for stable placement;
 names must resolve unambiguously in the selected scope. When both name and UUID are
-supplied, they must refer to the same object. Use the Prism Central origin, not a
+supplied, they must refer to the same object. Write UUIDs in the standard
+36-character form, such as `0b6f4d1e-8a8e-4d37-9d4e-1c2f0e7f9a01`, in any letter case.
+Braces, a `urn:uuid:` prefix and UUIDs without dashes are rejected. Use the Prism Central origin, not a
 Prism Element endpoint, in the provider's runtime configuration.
 
 Manual images must support UEFI, match the requested Talos version/extensions and
