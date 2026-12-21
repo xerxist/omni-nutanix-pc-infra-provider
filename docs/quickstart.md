@@ -135,7 +135,7 @@ initial_extensions:
   - siderolabs/util-linux-tools
 ```
 
-Enable provider-wide `IMAGE_IMPORT_ENABLED=true`, check **Automatic image import**
+Enable provider-wide `IMAGE_IMPORT_ENABLED=true`, check **Image: Automatic image import**
 and clear both manual image selectors. Initial extensions are official names without
 versions/tags/digests. Alternatively, disable import and select a UEFI-compatible Talos
 OpenStack DISK_IMAGE matching the requested release/extensions.

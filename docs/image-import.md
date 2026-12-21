@@ -36,7 +36,7 @@ image-placement policies may distribute extra copies; the provider does not chan
 
 ## Initial Talos extensions
 
-The MachineClass form exposes **Initial Talos extensions** (`initial_extensions`):
+The MachineClass form exposes **Image: Initial Talos extensions** (`initial_extensions`):
 
 - Use exact official names such as `siderolabs/util-linux-tools`, with no version,
   tag or digest. Factory resolves availability for the requested Talos release.

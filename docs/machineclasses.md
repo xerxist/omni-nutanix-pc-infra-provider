@@ -7,9 +7,15 @@ machines. Example resources are in [`deploy/examples/`](../deploy/examples/).
 
 ![MachineClass form for the nutanix-pc provider](images/machineclass-form.svg)
 
-*Illustration, not a screenshot: the fields and help text come from the provider's
-[schema](../cmd/omni-infra-provider-nutanix/data/schema.json), filled with the
-quickstart's example values. Layout and styling in your Omni version may differ.*
+*Illustration, not a screenshot: generated from the provider's
+[schema](../cmd/omni-infra-provider-nutanix/data/schema.json) by
+[`scripts/render-form-illustration.py`](../scripts/render-form-illustration.py), filled
+with the quickstart's example values. Layout and styling in your Omni version may differ.*
+
+Omni's form has no sections, so the fields are ordered in groups (Placement, Image,
+Hardware, Network, Prism) and each label starts with its group name. List fields carry
+an example in their label, as Omni shows no help text for them; the other fields show
+their help text in a tooltip. A field that is cleared again counts as not set.
 
 ## Required sizing and placement
 
