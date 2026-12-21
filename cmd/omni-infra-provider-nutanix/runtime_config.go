@@ -22,7 +22,12 @@ type runtimeConfig struct {
 	configFile          string
 	insecureSkipVerify  bool
 	registrationOnly    bool
+	// provisionConcurrency is how many machines are created or removed at once.
+	provisionConcurrency uint
 }
+
+// defaultProvisionConcurrency lets scaling a cluster create VMs in parallel.
+const defaultProvisionConcurrency = 4
 
 func environmentDefault(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {
@@ -57,6 +62,16 @@ func applyRuntimeEnvironment(cmd *cobra.Command, runtime *runtimeConfig) error {
 			}
 			*setting.target = parsed
 		}
+	}
+	if value := os.Getenv("PROVISION_CONCURRENCY"); value != "" && !cmd.Flags().Changed("provision-concurrency") {
+		parsed, err := strconv.ParseUint(value, 10, 16)
+		if err != nil {
+			return fmt.Errorf("PROVISION_CONCURRENCY must be a whole number")
+		}
+		runtime.provisionConcurrency = uint(parsed)
+	}
+	if runtime.provisionConcurrency == 0 {
+		return fmt.Errorf("provision concurrency must be at least 1")
 	}
 	return nil
 }

@@ -24,6 +24,7 @@ through Omni. It does not use Prism Element APIs or adopt existing VMs.
 - VLAN and overlay networking, optional VPC selectors and multiple NICs.
 - Existing Prism categories, optional GPU profiles, extra disks and VM descriptions.
 - Prism IAM API-key or Basic authentication, mounted secrets and verified TLS.
+- Several machines created or removed at once (`PROVISION_CONCURRENCY`, default 4).
 - Read-only Prism-backed health reporting through Omni.
 - Non-root Docker Compose/Kubernetes deployment with multi-arch release images on GHCR.
 - Every build is vetted, tested and scanned with `govulncheck` before an image is built;

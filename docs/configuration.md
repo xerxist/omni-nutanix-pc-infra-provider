@@ -17,6 +17,7 @@ Restart the provider to reload settings or mounted secret files.
 | `PROVIDER_CONFIG_FILE` | Optional provider YAML; see [config.yaml.example](../deploy/examples/config.yaml.example). |
 | `PROVIDER_REGISTRATION_ONLY` | `false`; when true, publishes schema/heartbeat only, with no Prism operations, provisioning or teardown. |
 | `OMNI_INSECURE_SKIP_VERIFY` | `false`; keep verification enabled. |
+| `PROVISION_CONCURRENCY` | `4`; how many machines are created or removed at the same time. `1` handles one machine at a time; a higher value puts more Prism tasks in flight at once. Disk migrations still run one at a time. |
 
 Equivalent CLI flags are listed by `provider --help`. Explicit flags take precedence
 over their environment settings. Do not supply credentials as flags; process lists

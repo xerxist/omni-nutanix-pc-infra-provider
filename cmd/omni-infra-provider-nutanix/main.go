@@ -133,7 +133,10 @@ var rootCmd = &cobra.Command{
 			return err
 		}
 		provisioner.ConfigureMigrationQueue(st)
-		runOptions := []infra.Option{infra.WithState(st), infra.WithEncodeRequestIDsIntoTokens(), infra.WithHealthCheckFunc(nc.CheckHealth)}
+		runOptions := []infra.Option{
+			infra.WithState(st), infra.WithEncodeRequestIDsIntoTokens(), infra.WithHealthCheckFunc(nc.CheckHealth),
+			infra.WithConcurrency(cfg.provisionConcurrency),
+		}
 		if providerCfg.ImageImport.Enabled {
 			factory, err := provider.NewImageFactory(providerCfg.ImageImport.FactoryEndpoint, providerCfg.ImageImport.CAFile)
 			if err != nil {
@@ -157,7 +160,8 @@ var rootCmd = &cobra.Command{
 			zap.String("provider_id", meta.ProviderID),
 			zap.String("provider_version", buildinfo.Version),
 			zap.String("nutanix_endpoint", providerCfg.Nutanix.Endpoint),
-			zap.String("omni_endpoint", cfg.omniAPIEndpoint))
+			zap.String("omni_endpoint", cfg.omniAPIEndpoint),
+			zap.Uint("provision_concurrency", cfg.provisionConcurrency))
 
 		return ip.Run(
 			cmd.Context(),
@@ -200,4 +204,6 @@ func init() {
 		"path to the YAML provider config file (NUTANIX_* env vars also accepted)")
 	rootCmd.Flags().BoolVar(&cfg.registrationOnly, "registration-only", false,
 		"publish schema and heartbeat only; disable all VM provisioning and teardown")
+	rootCmd.Flags().UintVar(&cfg.provisionConcurrency, "provision-concurrency", defaultProvisionConcurrency,
+		"how many machines are created or removed at the same time; defaults to $PROVISION_CONCURRENCY or 4")
 }
