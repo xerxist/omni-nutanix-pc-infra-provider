@@ -268,19 +268,7 @@ func (c *v4Client) resolve(ctx context.Context, path, kind string, selector Sele
 }
 
 func (c *v4Client) ResolveCluster(ctx context.Context, selector Selector) (string, error) {
-	cluster, err := c.resolve(ctx, c.cluster+"/clusters", "AHV cluster", selector, func(e entity) bool {
-		for _, function := range e.Config.Functions {
-			if function == "PRISM_CENTRAL" {
-				return false
-			}
-		}
-		for _, hypervisor := range e.Config.Hypervisors {
-			if hypervisor == "AHV" {
-				return true
-			}
-		}
-		return false
-	})
+	cluster, err := c.resolve(ctx, c.cluster+"/clusters", "AHV cluster", selector, isAHVCluster)
 	return cluster.UUID, err
 }
 

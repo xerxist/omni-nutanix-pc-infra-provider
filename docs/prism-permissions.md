@@ -52,6 +52,12 @@ versions are shown; no Prism Element v2/v3 permissions are required.
 | Categories only | GET `/api/prism/v4.0/config/categories` and `/{id}` | Read pre-existing selected definitions and authorize their use in the VM creation payload. No category or Flow-policy creation/update/delete. |
 | GPU names only | GET `/api/clustermgmt/v4.0/config/clusters/{id}/physical-gpu-profiles` and `/virtual-gpu-profiles` | Read **both** catalogs for the selected cluster; authorize GPU use in creation where required. No host/GPU profile administration. |
 
+The MachineClass form dropdowns (`FORM_DROPDOWNS`, default on) LIST clusters,
+storage containers, subnets, images, VPCs and categories every 5 minutes, without a
+filter. They use no other access than the table above; a list the account may not read
+stays free text in the form. The names the account can read are shown to everyone who
+can edit MachineClasses in Omni.
+
 Select the IAM operations corresponding to these routes in your release's role
 catalog. Do not copy guessed operation UUIDs from another installation. If Prism
 requires an additional dependent permission, record the exact failed operation,

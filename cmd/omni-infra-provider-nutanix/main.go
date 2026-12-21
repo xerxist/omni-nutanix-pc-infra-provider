@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/siderolabs/omni/client/pkg/client"
 	omniclient "github.com/siderolabs/omni/client/pkg/client/omni"
@@ -23,6 +24,7 @@ import (
 
 	"github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/buildinfo"
 	"github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/config"
+	"github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/formschema"
 	"github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/provider"
 	nclient "github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/provider/client"
 	"github.com/xerxist/omni-nutanix-pc-infra-provider/internal/pkg/provider/meta"
@@ -33,6 +35,9 @@ var schema string
 
 //go:embed data/icon.svg
 var icon []byte
+
+// formRefreshInterval is how often the form dropdowns are read from Prism Central.
+const formRefreshInterval = 5 * time.Minute
 
 var rootCmd = &cobra.Command{
 	Use:          "provider",
@@ -133,6 +138,22 @@ var rootCmd = &cobra.Command{
 			return err
 		}
 		provisioner.ConfigureMigrationQueue(st)
+		var refresher *formschema.Refresher
+		if cfg.formDropdowns {
+			refresher = &formschema.Refresher{
+				Base:    schema,
+				Collect: nc.Inventory,
+				Check: func(s string) error {
+					_, err := compileProviderSchema(s)
+					return err
+				},
+				Publish: func(ctx context.Context, s string) error {
+					return formschema.Publish(ctx, st, meta.ProviderID, s)
+				},
+				Logger: logger,
+			}
+			providerConfig.Schema = refresher.Initial(cmd.Context())
+		}
 		runOptions := []infra.Option{
 			infra.WithState(st), infra.WithEncodeRequestIDsIntoTokens(), infra.WithHealthCheckFunc(nc.CheckHealth),
 			infra.WithConcurrency(cfg.provisionConcurrency),
@@ -155,13 +176,17 @@ var rootCmd = &cobra.Command{
 		if err := provider.PublishActiveRegistration(cmd.Context(), st, meta.ProviderID, providerConfig); err != nil {
 			return fmt.Errorf("publish active provider metadata: %w", err)
 		}
+		if refresher != nil {
+			go refresher.Run(cmd.Context(), formRefreshInterval)
+		}
 
 		logger.Info("starting infra provider",
 			zap.String("provider_id", meta.ProviderID),
 			zap.String("provider_version", buildinfo.Version),
 			zap.String("nutanix_endpoint", providerCfg.Nutanix.Endpoint),
 			zap.String("omni_endpoint", cfg.omniAPIEndpoint),
-			zap.Uint("provision_concurrency", cfg.provisionConcurrency))
+			zap.Uint("provision_concurrency", cfg.provisionConcurrency),
+			zap.Bool("form_dropdowns", cfg.formDropdowns))
 
 		return ip.Run(
 			cmd.Context(),
@@ -206,4 +231,6 @@ func init() {
 		"publish schema and heartbeat only; disable all VM provisioning and teardown")
 	rootCmd.Flags().UintVar(&cfg.provisionConcurrency, "provision-concurrency", defaultProvisionConcurrency,
 		"how many machines are created or removed at the same time; defaults to $PROVISION_CONCURRENCY or 4")
+	rootCmd.Flags().BoolVar(&cfg.formDropdowns, "form-dropdowns", true,
+		"offer Prism Central names as dropdowns in the machine class form, refreshed every 5 minutes; defaults to $FORM_DROPDOWNS or true")
 }

@@ -165,6 +165,8 @@ type Client interface {
 	ResolveContainer(ctx context.Context, selector Selector, clusterUUID string) (string, error)
 	ResolveCategories(ctx context.Context, selectors []CategorySelector) ([]string, error)
 	ResolveGPUs(ctx context.Context, clusterUUID string, names []string) ([]GPUConfig, error)
+	// Inventory reads the names the machine class form offers as dropdowns.
+	Inventory(ctx context.Context) *Inventory
 
 	CreateVM(ctx context.Context, spec VMCreateSpec) (taskUUID string, err error)
 	FindVM(ctx context.Context, name, biosUUID, clusterUUID string) (*VM, error)

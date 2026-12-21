@@ -17,6 +17,33 @@ Hardware, Network, Prism) and each label starts with its group name. List fields
 an example in their label, as Omni shows no help text for them; the other fields show
 their help text in a tooltip. A field that is cleared again counts as not set.
 
+### Dropdowns
+
+The provider reads the names in Prism Central at start and every 5 minutes after, and
+offers them as dropdowns in the form:
+
+| Field | Names offered |
+| --- | --- |
+| Cluster name | AHV clusters, without the Prism Central cluster |
+| Storage container name | Storage containers of all clusters |
+| Image name | Images |
+| Subnet name, also for additional NICs | Subnets, without external VPC uplinks |
+| VPC name, also for additional NICs | VPCs |
+| Category key and value | Category keys and values |
+
+Each name dropdown starts with an empty entry, for when the UUID field is used instead.
+The UUID fields stay free text. Omni checks a MachineClass against these lists when it
+is saved, so a name that no longer exists in Prism Central is refused there.
+
+A list the provider's Prism account may not read, or one with more than 5000 names, is
+left out: that field stays free text, and the provider logs a warning once. Without
+VPC or category read access, for example, those fields stay free text. With
+`FORM_DROPDOWNS=false` all fields stay free text.
+
+Everyone who can edit MachineClasses in Omni sees these names. To limit what they
+see, limit what the provider's Prism account can read, which is good practice anyway;
+see [Prism Central credentials](prism-permissions.md).
+
 ## Required sizing and placement
 
 | Field | Meaning |

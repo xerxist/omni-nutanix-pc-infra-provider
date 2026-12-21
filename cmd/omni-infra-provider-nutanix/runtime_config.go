@@ -24,6 +24,8 @@ type runtimeConfig struct {
 	registrationOnly    bool
 	// provisionConcurrency is how many machines are created or removed at once.
 	provisionConcurrency uint
+	// formDropdowns fills the machine class form with Prism Central names.
+	formDropdowns bool
 }
 
 // defaultProvisionConcurrency lets scaling a cluster create VMs in parallel.
@@ -54,6 +56,7 @@ func applyRuntimeEnvironment(cmd *cobra.Command, runtime *runtimeConfig) error {
 	}{
 		{"OMNI_INSECURE_SKIP_VERIFY", "insecure-skip-verify", &runtime.insecureSkipVerify},
 		{"PROVIDER_REGISTRATION_ONLY", "registration-only", &runtime.registrationOnly},
+		{"FORM_DROPDOWNS", "form-dropdowns", &runtime.formDropdowns},
 	} {
 		if value := os.Getenv(setting.environment); value != "" && !cmd.Flags().Changed(setting.flag) {
 			parsed, err := strconv.ParseBool(value)
