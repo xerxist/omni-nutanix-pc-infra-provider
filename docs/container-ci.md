@@ -26,6 +26,16 @@ docker run --rm ghcr.io/xerxist/omni-nutanix-pc-infra-provider@sha256:<digest> -
 
 `--version` prints the release tag without its `v`, for example `provider version 2.0.1`.
 
+Starting with v2.1.4, the release workflow signs the multi-platform image digest using keyless Cosign. Set `TAG` and `DIGEST` to the values from the same release and verify the workflow identity with Cosign 3.
+
+```shell
+TAG=v2.1.4
+DIGEST='sha256:<digest>'
+cosign verify --certificate-identity "https://github.com/xerxist/omni-nutanix-pc-infra-provider/.github/workflows/release.yml@refs/tags/${TAG}" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  "ghcr.io/xerxist/omni-nutanix-pc-infra-provider@${DIGEST}"
+```
+
 Each release carries a signed SLSA build-provenance attestation. With the
 [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify):
 
@@ -55,7 +65,7 @@ connects to Prism/Omni or allocates machines.
 - A pushed tag `vMAJOR.MINOR.PATCH[-prerelease]` is the release version: the
   binary reports it without the `v`, at build time, with no runtime lookup. The
   tag must point to a commit already on `main`. The job repeats the smoke test,
-  then pushes the multi-arch image, attests its digest and creates a GitHub
+  then pushes the multi-arch image, signs and verifies its digest, attests the build and creates a GitHub
   release with the digest and generated notes. Versions containing `-` are
   marked as prereleases.
 - Publishing uses the job's short-lived `GITHUB_TOKEN`; no personal token or
